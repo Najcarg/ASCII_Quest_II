@@ -4,8 +4,7 @@
    Quiesce application writes first. DDL implicitly commits; partial installs
    require recovery, not blind rerun. No historical backfill. */
 DELIMITER $$
-CREATE PROCEDURE run_015_enemy_snapshots()
-BEGIN
+BEGIN NOT ATOMIC
     DECLARE v_count INT DEFAULT 0;
     DECLARE v_lock INT DEFAULT 0;
     DECLARE v_lock_name VARCHAR(64);
@@ -50,5 +49,3 @@ BEGIN
     DO RELEASE_LOCK(v_lock_name);
 END$$
 DELIMITER ;
-CALL run_015_enemy_snapshots();
-DROP PROCEDURE run_015_enemy_snapshots;

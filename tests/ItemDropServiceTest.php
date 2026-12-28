@@ -26,11 +26,16 @@ final class ClaimRepositoryFake implements ItemInventoryReader
     public array $drop;
     public array $receipts = [];
     public int $claimWrites = 0;
+    public bool $inTransaction = false;
+    public int $rollbacks = 0;
+    public int $receiptWrites = 0;
+    private array $before = [];
     public function __construct()
     {
         $this->drop = [
             'drop_id' => 7, 'claim_state' => 'unclaimed', 'item_id' => 55,
             'encounter_character_id' => 42, 'encounter_status' => 'victory_loot',
+            'enemy_key' => 'cave_brute', 'enemy_snapshot' => null,
             'item_character_id' => null, 'id' => 55, 'item_level' => 1,
             'rarity' => 'normal', 'display_name' => 'Axe', 'snapshot_category' => 'weapon',
             'snapshot_subtype' => 'axe', 'snapshot_equipment_slot' => 'weapon',
@@ -44,13 +49,13 @@ final class ClaimRepositoryFake implements ItemInventoryReader
     public function countOwnedItems(int $userId, int $characterId): int { return 0; }
     public function ownedItemsPage(int $userId, int $characterId, int $limit, int $offset): array { return []; }
     public function definition(string $definitionKey): ?array { return null; }
-    public function beginMutation(): void {}
-    public function commitMutation(): void {}
-    public function rollBackMutation(): void {}
+    public function beginMutation(): void { $this->before=[$this->drop,$this->receipts,$this->claimWrites]; $this->inTransaction=true; }
+    public function commitMutation(): void { $this->inTransaction=false; }
+    public function rollBackMutation(): void { [$this->drop,$this->receipts,$this->claimWrites]=$this->before; $this->inTransaction=false; $this->rollbacks++; }
     public function lockOwnedCharacterForMutation(int $userId, int $characterId): ?array { return $userId === 7 && $characterId === 42 ? $this->character : null; }
     public function lockMutationRequest(int $characterId, string $token): ?array { return $this->receipts[$token] ?? null; }
     public function lockDropForClaim(int $dropId): ?array { return $dropId === 7 ? $this->drop : null; }
-    public function createClaimRequest(int $characterId, string $token, string $fingerprint, int $itemId): void { $this->receipts[$token] = ['command_type' => 'claim', 'request_fingerprint' => $fingerprint, 'result_payload' => null, 'completed_at' => null]; }
+    public function createClaimRequest(int $characterId, string $token, string $fingerprint, int $itemId): void { $this->receiptWrites++; $this->receipts[$token] = ['command_type' => 'claim', 'request_fingerprint' => $fingerprint, 'result_payload' => null, 'completed_at' => null]; }
     public function claimDrop(int $dropId, int $itemId, int $characterId, string $at): bool { $this->claimWrites++; $this->drop['claim_state'] = 'claimed'; $this->drop['item_character_id'] = $characterId; return true; }
     public function completeClaimRequest(int $characterId, string $token, array $payload, string $at): void { $this->receipts[$token]['result_payload'] = json_encode($payload); $this->receipts[$token]['completed_at'] = $at; }
     public function affixesForItems(array $ids): array { return []; }

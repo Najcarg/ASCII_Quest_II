@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/CombatEnemyResolver.php';
 
 final class InventoryService
 {
@@ -129,6 +130,7 @@ final class InventoryService
                 || ($drop['claim_state'] ?? null) === 'none') {
                 throw new DomainException('Item drop unavailable.');
             }
+            CombatEnemyResolver::resolve($drop);
             if (($drop['retired_at'] ?? null) !== null) { throw new DomainException('Item retired.'); }
             $itemId = (int) ($drop['item_id'] ?? 0);
             $this->repository->createClaimRequest($characterId, $requestToken, $fingerprint, $itemId);

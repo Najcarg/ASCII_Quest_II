@@ -196,6 +196,7 @@ final class ItemRepository implements ItemInventoryReader
     {
         $stmt = $this->pdo->prepare('SELECT d.id AS drop_id, d.outcome AS claim_state, d.item_id,
             ce.id AS encounter_id, ce.character_id AS encounter_character_id, ce.status AS encounter_status,
+            ce.enemy_key, ce.enemy_snapshot,
             ci.character_id AS item_character_id, ci.retired_at, ci.id, ci.item_level, ci.rarity, ci.display_name,
             ci.snapshot_category, ci.snapshot_subtype, ci.snapshot_equipment_slot,
             ci.snapshot_damage_type, ci.snapshot_damage_min, ci.snapshot_damage_max,

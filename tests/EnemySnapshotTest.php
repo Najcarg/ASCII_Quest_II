@@ -77,6 +77,19 @@ $tests = [
         foreach (['enemy_snapshot','cave_brute_v1','prototype_damage','resistances'] as $hidden) {
             assertSameValue(false, str_contains(json_encode($resumed), $hidden), 'No hidden enemy field '.$hidden);
         }
+        // Resolve the original action after the catalogue edit under controlled defence.
+        $pdo->characters[42]['toughness']=0;
+        $pdo->characters[42]['fire_resistance']=0;
+        $hp=(int)$pdo->characters[42]['current_hp'];
+        $clock->set($clock->now()->modify('+2 seconds'));
+        $service->state(7,42);
+        assertSameValue('resolved',$pdo->actions[$first['id']]['state'],'Original Fire Slam resolves at2000');
+        assertSameValue(24,$pdo->actions[$first['id']]['resolved_damage'],'Original base damage with controlled defence');
+        assertSameValue($hp-24,(int)$pdo->characters[42]['current_hp'],'Damage applied once');
+        $service->state(7,42);
+        assertSameValue($hp-24,(int)$pdo->characters[42]['current_hp'],'No second resolution');
+        $second=end($pdo->actions);
+        assertSameValue(['smash',18,1500,3000],[$second['definition_key'],$second['snapshot_base_damage'],$second['resolves_timeline_ms']-$second['started_timeline_ms'],$second['cooldown_ready_timeline_ms']-$second['started_timeline_ms']],'Subsequent old decision');
         // Finish and close the old fight before creating the next one.
         $pdo->encounters[$id]['enemy_current_hp'] = 0;
         $service->state(7, 42);
@@ -84,6 +97,9 @@ $tests = [
         $pdo->characters[42]['current_map_key'] = 'replacement_map';
         $next = enemySnapshotStart($pdo, $service, $changed['prototype_encounters']['deep_cave_01_cave_brute']);
         assertSameValue('<New & Brute>', $next['enemy']['name'], 'New fight uses new template');
+        $service->state(7,42);
+        $newAction=end($pdo->actions);
+        assertSameValue(['fire_slam',99,3000,8000],[$newAction['definition_key'],$newAction['snapshot_base_damage'],$newAction['resolves_timeline_ms']-$newAction['started_timeline_ms'],$newAction['cooldown_ready_timeline_ms']-$newAction['started_timeline_ms']],'New Fire Slam uses edited rules');
         $new = end($pdo->encounters);
         assertSameValue([75, 77], [CombatEnemyResolver::resolve($new)['server_only']['resistances']['fire'], $new['reward_gold']], 'New mechanics/rewards');
     },
@@ -91,10 +107,11 @@ $tests = [
         foreach (['state', 'attack', 'block', 'potion', 'close'] as $route) {
             $pdo = new FakeCombatPdo();
             $pdo->encounters[91] = task4Encounter(['enemy_snapshot' => 'null']);
+            if ($route==='close') { $pdo->encounters[91]['status']='victory_loot'; $pdo->encounters[91]['enemy_current_hp']=0; $pdo->encounters[91]['rewards_issued_at']='2026-09-01 12:00:00.000000'; }
             $clock = new Task4MutableCombatClock(new DateTimeImmutable('2026-09-01 12:00:05.000000', new DateTimeZone('UTC')));
             $service = enemySnapshotService($pdo, $clock, enemySnapshotConfig());
             $before = [$pdo->encounters, $pdo->characters, $pdo->actions, $pdo->events, $pdo->statuses];
-            assertTask3CombatRejected(function () use ($service, $route): void {
+            snapshotSpecificRejection(function () use ($service, $route): void {
                 match ($route) {
                     'state' => $service->state(7,42),
                     'attack' => $service->startPlayerAction(7,42,'prototype_weapon_attack',equipmentToken(3601)),
@@ -102,7 +119,7 @@ $tests = [
                     'potion' => $service->usePotion(7,42,equipmentToken(3603)),
                     'close' => $service->closeVictory(7,42),
                 };
-            }, 'Bad snapshot rejected');
+            });
             assertSameValue($before, [$pdo->encounters,$pdo->characters,$pdo->actions,$pdo->events,$pdo->statuses], 'No partial writes');
         }
     },
@@ -194,11 +211,23 @@ foreach (['active','victory_loot','defeated'] as $status) {
         $config['prototype_balance']['enemies']['cave_brute']['name']='Changed';
         $pdo=new FakeCombatPdo();
         $pdo->encounters[91]=task4Encounter(['status'=>$status,'enemy_snapshot'=>null,'enemy_current_hp'=>$status==='victory_loot'?0:73]);
-        if ($status==='defeated') { $pdo->characters[42]['life_state']='dead'; $pdo->characters[42]['current_hp']=0; $pdo->encounters[91]['killer_enemy_key']='cave_brute'; }
+        if ($status==='victory_loot') { $pdo->encounters[91]['rewards_issued_at']='2026-09-01 11:59:00.000000'; }
+        if ($status==='defeated') {
+            $pdo->characters[42]['life_state']='dead'; $pdo->characters[42]['current_hp']=0;
+            $pdo->characters[42]['died_at']='2026-09-01 11:59:00.000000';
+            $pdo->encounters[91]['active_slot']=null;
+            $pdo->encounters[91]['death_processed_at']='2026-09-01 11:59:00.000000';
+            $pdo->encounters[91]['killer_enemy_key']='cave_brute';
+        }
+        $before=$pdo->encounters[91];
         $clock=new Task4MutableCombatClock(new DateTimeImmutable('2026-09-01 12:00:00.000000',new DateTimeZone('UTC')));
         $state=enemySnapshotService($pdo,$clock,$config)->state(7,42);
         assertSameValue('Cave Brute',$state['enemy']['name'],'Pinned legacy display');
         assertSameValue(null,$pdo->encounters[91]['enemy_snapshot'],'No backfill');
+        if ($status==='defeated') {
+            assertSameValue($before,$pdo->encounters[91],'Historical defeat unchanged');
+            assertSameValue(true,(bool)array_filter($pdo->preparedSql,static fn($sql)=>str_contains($sql,'death_processed_at IS NOT NULL')),'History lookup used');
+        }
     };
 }
 return $tests;

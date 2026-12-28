@@ -106,11 +106,74 @@ The verifier uses read-only SELECT statements.
 
 Not tested: MariaDB SQL execution, migration/verifier behavior against a server,
 real process races/locking, database preservation, real reconnect or production
-runtime readability. DDL implicitly commits; a failed installation (including a
-leftover helper procedure) requires reviewed recovery, not a blind rerun.
+runtime readability. DDL implicitly commits; a partial ALTER requires reviewed
+recovery, not a blind rerun. The corrected anonymous block creates no helper routine.
 
 Stop for ChatGPT diff review. A disposable MariaDB rehearsal requires separate
 approval. Before any deployment, finish the outstanding Task35 authenticated
 browser check and verify web-worker file readability and parent-directory
 traversal before/after synchronization. Preserve protected configuration policy.
 No production/SSH/sudo/secret access, permissions changes, merge or deployment.
+
+## Second-review corrections (local/source-only)
+
+Starting checkout was clean at `7ac9435c66aa9b92a6bc0f94095a85d42d461b6b`;
+remote main remained `301c1d101aeeec57290b51bba78084299b43ce37`.
+
+- Migration015 now uses `BEGIN NOT ATOMIC`: no CREATE/CALL/DROP routine.
+  Explicit target validation precedes lock acquisition and the only ALTER;
+  prerequisite, duplicate, partial-state and enforcement guards remain before
+  ALTER, the marker remains after it, and the exception handler releases the lock.
+- The read-only verifier normalizes quotes/whitespace and anchors the entire
+  nullable-JSON clause, allowing harmless grouping but no extra predicates,
+  negation, reversed logic or another column. JSON_VALID must be a function call.
+  It also requires the expected marker and exactly one015-prefixed marker.
+- Manual claims load key/snapshot with the existing locked drop/encounter query,
+  then resolve it after ownership/victory checks but before any new receipt or
+  transfer. Completed-token replay and payload collisions retain their ordering.
+- The catalogue-edit sequence now advances to2000ms: original Fire Slam applies
+  exactly24 damage once under controlled defence; the next decision queues old
+  Smash rules. After closing, the new fight queues99/3000ms/8000ms Fire Slam.
+  Placement, resistance and reward assertions remain.
+- Legacy defeat now has a dead Champion, NULL active slot, death processing time
+  and killer key. The test asserts history lookup and an unchanged historical
+  row. Victory has an issued-rewards timestamp; malformed close uses a valid
+  victory phase and requires a snapshot-specific DomainException.
+- Combined critical/Block events retain existing short-name text/emphasis. If
+  the combined message exceeds500 Unicode characters, only the second clause
+  is shortened. Tests cover255 ASCII bytes, valid multibyte names and1 damage.
+
+### Correction evidence
+
+Focused regression tests before fixes: **1082 passed,5 failed** (anonymous block,
+CHECK verification, manual claim validation/query, oversized critical event).
+After fixes: **1087 PHP passed,0 failed**: all1082 retained, five added cases.
+Non-browser JavaScript: **139 passed,0 failed**, no added or removed cases.
+PHP lint passed for every changed/new PHP file. JavaScript syntax checks passed
+for the unchanged combat HUD and snapshot browser suite; `git diff --check` passed.
+
+New claim tests use the existing in-memory claim repository with rollback state
+and transaction tracking. Malformed JSON, JSON null, missing storage, mismatched
+identity and unsupported version produce snapshot-specific rejection, unchanged
+item/drop, no attempted receipt insert, no transfer and clean rollback. Valid
+version1 and SQL NULL legacy claims succeed; replay and collision are checked.
+These are fixture transaction tests, not proof of real PDO locking or MariaDB rollback.
+
+Verifier tests inspect source, extract its actual anchored pattern and apply a
+PHP normalization/pattern model to positive formatting and negative weak,
+negated, unrelated, reversed and missing constraints. Missing/conflicting markers
+are modeled statically. Migration tests inspect execution order, absence of helpers
+and retained guards. **Neither SQL file has been executed against any server.**
+
+Local Chromium reruns (evidence outside repository):
+- `node tests/EnemySnapshotBrowserTest.js /tmp/task36a-review2-browser-enemy`:3 checks passed.
+- `node tests/PassiveBrowserTest.js /tmp/task36a-review2-browser-passive`:6 levels,40 unlocks,two passes,6 layouts passed.
+- `node tests/SkillBrowserTest.js /tmp/task36a-review2-browser-skills`:4 trees,24 states,40 operations,24 layouts passed.
+
+Actual MariaDB execution/formatting, rejection atomicity, locks, concurrency and
+reconnect remain untested. Future separately approved rehearsal must compare
+routine lists as well as schema, markers and data after every expected rejection
+(missing/mismatched target, unavailable lock, duplicate and partial install).
+A partial ALTER still requires reviewed recovery. No database rehearsal,
+production checks, services, permissions, main promotion or deployment occurred.
+Stop for another ChatGPT diff review; all later gates remain unchanged.

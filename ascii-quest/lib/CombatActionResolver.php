@@ -296,7 +296,13 @@ final class CombatActionResolver
                 default => "{$enemyName} hits you for {$applied} damage.",
             };
         if ($player && $outcome === 'CRITICAL' && $blocked) {
-            $message .= " {$enemyName} partially blocks the attack.";
+            $secondClause = " {$enemyName} partially blocks the attack.";
+            // VARCHAR(500) counts characters, not UTF-8 bytes. Keep short-name
+            // wording; a long combined message needs the full identity only once.
+            if (preg_match_all('/./us', $message . $secondClause) > 500) {
+                $secondClause = ' The attack is partially blocked.';
+            }
+            $message .= $secondClause;
         }
         $this->repository->appendEvent(
             self::requiredPositiveInteger($encounter, 'id'),
