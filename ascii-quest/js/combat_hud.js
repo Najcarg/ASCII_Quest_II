@@ -679,6 +679,7 @@
         );
         setText(documentRoot, "combatChampionHp", view.champion.currentHp);
         setText(documentRoot, "combatEnemyName", view.enemy.name);
+        setText(documentRoot, "combatVictoryEnemyName", view.enemy.name);
         setText(documentRoot, "combatEnemyGlyph", view.enemy.glyph);
         setText(
             documentRoot,

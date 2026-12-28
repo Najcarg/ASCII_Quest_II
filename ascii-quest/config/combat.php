@@ -31,6 +31,7 @@ return [
             'fighting_range' => 1,
             'range_shape' => 'orthogonal',
             'loot_source_level' => 1,
+            'depth' => 1,
         ],
     ],
 
@@ -93,6 +94,9 @@ return [
                 'key' => 'cave_brute',
                 'name' => 'Cave Brute',
                 'glyph' => 'B',
+                'level' => 1,
+                'family' => 'Humanoids',
+                'rarity' => 'Normal',
                 'maximum_hp' => 120,
                 'action' => 2,
                 'actions' => [

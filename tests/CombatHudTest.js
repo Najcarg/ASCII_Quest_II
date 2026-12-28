@@ -161,7 +161,7 @@ function combatDocument() {
         "combatBattleEvents", "combatLootRow", "combatMessage",
         "combatPotionButton", "combatPotionCharges", "playerHp",
         "playerHpBar", "playerHpFill",
-        "combatActivePanel", "combatVictoryPanel", "combatVictoryGold",
+        "combatActivePanel", "combatVictoryPanel", "combatVictoryGold", "combatVictoryEnemyName",
         "combatVictoryExperience", "combatPhysicalDrops", "combatCloseButton",
         "combatDefeatState",
     ];
@@ -1074,6 +1074,22 @@ const tests = {
         );
         assert.equal("innerHTML" in documentRoot.elements.combatBattleEvents.children[4], false);
         assert.equal(view.lootPhase, null);
+    },
+
+    "persisted enemy identity renders literally in battle and victory updates"() {
+        const documentRoot = combatDocument();
+        const state = combatState({
+            status: "victory_loot",
+            enemy: { ...combatState().enemy, name: '<Old & Brute><img src=x>', current_hp: 0 },
+            loot_phase: { rewards: { gold: 25, experience: 40 }, physical_drops: [] },
+        });
+        hud.renderCombatHud(documentRoot, state, {}, Date.parse(state.server_observed_at));
+        for (const id of ["combatEnemyName", "combatVictoryEnemyName"]) {
+            assert.equal(documentRoot.elements[id].textContent, state.enemy.name);
+            assert.equal("innerHTML" in documentRoot.elements[id], false);
+            assert.equal(documentRoot.elements[id].children.length, 0);
+        }
+        assert.ok(gameMarkup.includes("e($combatState['enemy']['name'])"));
     },
 
     "victory loot freezes combat timing and renders rewards apart from physical drops"() {

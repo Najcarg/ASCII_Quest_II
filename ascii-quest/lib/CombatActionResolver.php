@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/CombatEnemyResolver.php';
 
 require_once __DIR__ . '/BlockResolver.php';
 require_once __DIR__ . '/SkillCatalogue.php';
@@ -28,6 +29,7 @@ final class CombatActionResolver
         array $lockedCharacter,
         array $lockedAction,
     ): array {
+        CombatEnemyResolver::resolve($encounter);
         if (($lockedAction['state'] ?? null) !== 'pending') {
             throw new DomainException('Only a pending combat action can be resolved.');
         }
@@ -312,7 +314,7 @@ final class CombatActionResolver
     private function enemyDefinition(array $encounter): array
     {
         $enemyKey = self::requiredString($encounter, 'enemy_key');
-        $definition = $this->definitions->enemy($enemyKey);
+        $definition = CombatEnemyResolver::resolve($encounter);
         if ($definition === null) {
             throw new DomainException('Combat enemy definition is unavailable.');
         }

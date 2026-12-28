@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/CombatEnemyResolver.php';
 
 final class CombatDefinitionRegistry
 {
@@ -339,6 +340,7 @@ final class CombatDefinitionRegistry
                 throw new RuntimeException('Prototype encounter range must be orthogonal.');
             }
             self::positiveInteger($encounter, 'loot_source_level');
+            CombatEnemyResolver::create($enemies[$encounter['enemy_key']], $encounter);
         }
 
         return $encounters;

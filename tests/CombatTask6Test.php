@@ -728,7 +728,7 @@ return [
         $equipment = new Task5MutableEquipmentProvider();
         $random = new Task6SequenceRandomSource([]);
         $resolver = task6ActionResolver($repository, $equipment, $random);
-        $encounter = ['id' => 10, 'enemy_key' => 'cave_brute', 'enemy_current_hp' => 120, 'status' => 'active'];
+        $encounter = ['id' => 10, 'enemy_key' => 'cave_brute', 'enemy_snapshot' => null, 'enemy_current_hp' => 120, 'status' => 'active'];
         $character = ['id' => 42, 'user_id' => 7, 'current_hp' => 145];
 
         foreach ([

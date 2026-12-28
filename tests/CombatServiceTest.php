@@ -455,6 +455,7 @@ function task4Encounter(array $overrides = []): array
         'id' => 91,
         'character_id' => 42,
         'enemy_key' => 'cave_brute',
+        'enemy_snapshot' => null,
         'status' => 'active',
         'active_slot' => 1,
         'enemy_max_hp' => 120,

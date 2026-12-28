@@ -36,6 +36,7 @@ $tests = [
                 task29Seed($pdo,'shock',50,3000,71);
                 $config = task6CombatConfig();
                 $config['prototype_balance']['enemies']['cave_brute']['server_only']['resistances'] = array_fill_keys(['fire','lightning','cold','poison'],$resistance);
+                $pdo->encounters[91]['enemy_snapshot'] = CombatEnemyResolver::create($config['prototype_balance']['enemies']['cave_brute'], $config['prototype_encounters']['deep_cave_01_cave_brute']);
                 $random = new Task6SequenceRandomSource([]);
                 $service = task29Service($pdo,$clock,$provider,$random,$config);
                 task29At($clock,4); $state = $service->state(7,42);
@@ -125,6 +126,7 @@ $tests = [
             task29Seed($pdo,'shock',$potency);
             $pdo->actions[1] = task6PendingAction(array_replace(['id'=>1,'encounter_id'=>91,'resolves_timeline_ms'=>4000],task28Offense(['snapshot_base_damage'=>10,'snapshot_fire_damage'=>10,'snapshot_critical_chance'=>50,'snapshot_critical_damage'=>100])));
             $config = task6CombatConfig(); $config['prototype_balance']['enemies']['cave_brute']['server_only']['resistances']['fire'] = 50;
+            $pdo->encounters[91]['enemy_snapshot'] = CombatEnemyResolver::create($config['prototype_balance']['enemies']['cave_brute'], $config['prototype_encounters']['deep_cave_01_cave_brute']);
             $random = new Task6SequenceRandomSource($rolls); $service = task29Service($pdo,$clock,$provider,$random,$config);
             task29At($clock,1); $service->state(7,42);
             assertSameValue([$expected,3],[$pdo->actions[1]['resolved_damage'],$random->integerCalls],'Post resistance sum15 before Block/Crit, clamp50.');

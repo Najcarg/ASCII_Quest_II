@@ -207,17 +207,10 @@ try {
         ]);
     }
 
-    $encounterDefinition = CombatBootstrap::validatedEncounterForMap(
-        (string) $character["map_file"],
-        loadMapFromFile((string) $character["map_file"]),
-    );
-    if ($encounterDefinition === null) {
-        throw new RuntimeException('Stored combat map has no encounter definition.');
-    }
+    // Existing owned fights are independent of current exploration placement.
     $combatState = $combatService->startOrResumeForLockedMovement(
         (int) $_SESSION["user_id"],
         $character,
-        $encounterDefinition,
     );
 
     sendJson([
@@ -324,8 +317,8 @@ if ($encounterDefinition !== null) {
             "success" => true,
             "combat_started" => true,
             "combat" => $combatState,
-            "message" => "The Cave Brute engages.",
-            "messages" => ["The Cave Brute engages."],
+            "message" => $combatState['enemy']['name'] . ' engages.',
+            "messages" => [$combatState['enemy']['name'] . ' engages.'],
             "pos_x" => $currentX,
             "pos_y" => $currentY,
             "tile_updates" => [],
@@ -781,7 +774,7 @@ if ($encounterDefinition !== null) {
             $character,
             $encounterDefinition,
         );
-        $messages[] = "The Cave Brute engages.";
+        $messages[] = $combatState['enemy']['name'] . ' engages.';
     }
 }
 

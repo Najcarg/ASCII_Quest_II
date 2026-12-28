@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/CombatEnemyResolver.php';
 require_once __DIR__ . '/CombatStatusRules.php';
 
 require_once __DIR__ . '/CombatDeathResult.php';
@@ -565,13 +566,19 @@ final class CombatRepository
             }
             $existing = $this->lockActiveEncounter($characterId);
             if ($existing !== null) {
+                CombatEnemyResolver::resolve($existing);
                 return $existing;
             }
         }
 
+        if (($encounter['enemy_snapshot'] ?? null) === null) {
+            throw new DomainException('New encounters require an enemy snapshot.');
+        }
+        CombatEnemyResolver::resolve($encounter);
         $encounter += ['loot_source_level' => null];
         $params = ['character_id' => $characterId] + $this->requireKeys($encounter, [
             'enemy_key',
+            'enemy_snapshot',
             'status',
             'active_slot',
             'enemy_max_hp',
@@ -595,7 +602,7 @@ final class CombatRepository
 
         try {
             $stmt = $this->pdo->prepare('INSERT INTO combat_encounters (
-                    character_id, enemy_key, status, active_slot,
+                    character_id, enemy_key, enemy_snapshot, status, active_slot,
                     enemy_max_hp, enemy_current_hp, timeline_elapsed_ms,
                     last_synchronized_at, turn_number, turn_started_timeline_ms,
                     next_enemy_decision_timeline_ms, enemy_ai_initialized_timeline_ms,
@@ -603,7 +610,7 @@ final class CombatRepository
                     enemy_actions_remaining, potion_key, potion_charge_allowance,
                     potion_charges_remaining, reward_gold, reward_experience, loot_source_level, version
                 ) VALUES (
-                    :character_id, :enemy_key, :status, :active_slot,
+                    :character_id, :enemy_key, :enemy_snapshot, :status, :active_slot,
                     :enemy_max_hp, :enemy_current_hp, :timeline_elapsed_ms,
                     :last_synchronized_at, :turn_number, :turn_started_timeline_ms,
                     :next_enemy_decision_timeline_ms, :enemy_ai_initialized_timeline_ms,
@@ -622,6 +629,7 @@ final class CombatRepository
                 throw $exception;
             }
 
+            CombatEnemyResolver::resolve($existing);
             return $existing;
         }
 

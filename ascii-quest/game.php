@@ -257,7 +257,8 @@ $mapWidth = (int) $mapData["width"];
 $mapHeight = (int) $mapData["height"];
 $mapRows = $mapData["layout"];
 $mapName = (string) $mapData["map_name"];
-$encounterEnemy = CombatBootstrap::validatedEncounterForMap(
+// Exploration previews validate live placement; persisted fights do not.
+$encounterEnemy = $isCombatMode ? null : CombatBootstrap::validatedEncounterForMap(
     (string) $character["map_file"],
     $mapData,
 );
@@ -850,7 +851,7 @@ $detailStatGroups = [
                             <?= $isVictoryLoot ? "" : "hidden" ?>
                         >
                             <h2>Victory</h2>
-                            <p>The Cave Brute has been defeated. Your rewards were issued.</p>
+                            <p><span id="combatVictoryEnemyName"><?= e($combatState['enemy']['name']) ?></span> has been defeated. Your rewards were issued.</p>
                             <div class="combat-victory-rewards">
                                 <span>Gold <strong id="combatVictoryGold"><?= e($combatState['loot_phase']['rewards']['gold'] ?? 0) ?></strong></span>
                                 <span>XP gained <strong id="combatVictoryExperience"><?= e($combatState['loot_phase']['rewards']['experience'] ?? 0) ?></strong></span>

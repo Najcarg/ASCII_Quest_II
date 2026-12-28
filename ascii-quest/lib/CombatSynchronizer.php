@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/CombatEnemyResolver.php';
 
 require_once __DIR__ . '/CombatClock.php';
 require_once __DIR__ . '/CharacterProgression.php';
@@ -84,6 +85,9 @@ final class CombatSynchronizer
         int $playerActionAllowance,
         int $enemyActionAllowance,
     ): array {
+        if ($this->definitions !== null) {
+            $enemyActionAllowance = CombatEnemyResolver::resolve($encounter)['action'];
+        }
         if ($this->actionResolver === null) {
             return [
                 'encounter' => $this->synchronizeWithoutActionResolver(
@@ -315,7 +319,7 @@ final class CombatSynchronizer
             }
             if (($encounter['status'] ?? null) === 'active') {
                 $encounter = $statuses->processAt($encounter,
-                    $this->definitions->enemy((string) $encounter['enemy_key']), $cursorMs);
+                    CombatEnemyResolver::resolve($encounter), $cursorMs);
                 if (self::integer($encounter, 'enemy_current_hp') === 0) {
                     [$encounter, $lockedCharacter] = $this->transitionToVictory(
                         $encounter, $lockedCharacter, $cursorMs, $serverNow,
@@ -439,7 +443,7 @@ final class CombatSynchronizer
         }
 
         $this->repository->cancelLockedPendingActionsForEncounter($encounterId, $timelineMs);
-        $enemy = $this->definitions?->enemy($killerEnemyKey);
+        $enemy = CombatEnemyResolver::resolve($encounter);
         $enemyName = is_array($enemy) ? (string) ($enemy['name'] ?? 'The enemy') : 'The enemy';
         $this->repository->appendEvent(
             $encounterId,
@@ -581,9 +585,7 @@ final class CombatSynchronizer
         int $cursorMs,
     ): array {
         $encounterId = self::positiveInteger($encounter, 'id');
-        $enemyDefinition = $this->definitions?->enemy(
-            (string) ($encounter['enemy_key'] ?? ''),
-        );
+        $enemyDefinition = CombatEnemyResolver::resolve($encounter);
         if ($enemyDefinition === null) {
             throw new DomainException('Combat enemy definition is unavailable.');
         }

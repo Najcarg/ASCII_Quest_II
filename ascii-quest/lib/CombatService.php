@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/CombatEnemyResolver.php';
 
 require_once __DIR__ . '/CharacterStats.php';
 require_once __DIR__ . '/SkillService.php';
@@ -115,7 +116,7 @@ final class CombatService
     public function startOrResumeForLockedMovement(
         int $userId,
         array $lockedCharacter,
-        array $encounterDefinition,
+        array $encounterDefinition = [],
     ): array {
         $characterId = self::integer($lockedCharacter, 'id');
         if (self::integer($lockedCharacter, 'user_id') !== $userId) {
@@ -153,6 +154,7 @@ final class CombatService
         $now = $this->clock->now();
         $encounter = $this->repository->createEncounter($characterId, [
             'enemy_key' => $enemyKey,
+            'enemy_snapshot' => CombatEnemyResolver::create($enemy, $encounterDefinition),
             'status' => 'active',
             'active_slot' => 1,
             'enemy_max_hp' => (int) $enemy['maximum_hp'],
@@ -189,6 +191,7 @@ final class CombatService
             );
             $character = $decision['character'];
             $encounter = $decision['active_encounter'];
+            if ($encounter !== null) { CombatEnemyResolver::resolve($encounter); }
             if ($encounter === null) {
                 $guard->commit();
 
@@ -201,7 +204,7 @@ final class CombatService
                 return $state;
             }
 
-            $enemy = $this->definitions->enemy((string) ($encounter['enemy_key'] ?? ''));
+            $enemy = CombatEnemyResolver::resolve($encounter);
             if ($enemy === null) {
                 throw new RuntimeException('Stored combat enemy is unavailable.');
             }
@@ -254,13 +257,14 @@ final class CombatService
             $decision = $guard->beginAtomic(CombatAccessGuard::GAME_LOAD, $userId, $characterId);
             $character = $decision['character'];
             $encounter = $decision['active_encounter'];
+            if ($encounter !== null) { CombatEnemyResolver::resolve($encounter); }
             if ($encounter === null) {
                 throw new DomainException('No active combat encounter was found.');
             }
             $encounterId = self::integer($encounter, 'id');
             $synchronized = $encounter;
             if (($encounter['status'] ?? null) === 'active') {
-                $enemy = $this->definitions->enemy((string) ($encounter['enemy_key'] ?? ''));
+                $enemy = CombatEnemyResolver::resolve($encounter);
                 if ($enemy === null) {
                     throw new RuntimeException('Stored combat enemy is unavailable.');
                 }
@@ -435,6 +439,7 @@ final class CombatService
             );
             $character = $decision['character'];
             $encounter = $decision['active_encounter'];
+            if ($encounter !== null) { CombatEnemyResolver::resolve($encounter); }
             if ($encounter === null) {
                 throw new DomainException('No active combat encounter was found.');
             }
@@ -446,7 +451,7 @@ final class CombatService
             $encounterId = self::integer($encounter, 'id');
             $synchronized = $encounter;
             if (($encounter['status'] ?? null) === 'active') {
-                $enemy = $this->definitions->enemy((string) ($encounter['enemy_key'] ?? ''));
+                $enemy = CombatEnemyResolver::resolve($encounter);
                 if ($enemy === null) {
                     throw new RuntimeException('Stored combat enemy is unavailable.');
                 }
@@ -574,13 +579,14 @@ final class CombatService
             );
             $character = $decision['character'];
             $encounter = $decision['active_encounter'];
+            if ($encounter !== null) { CombatEnemyResolver::resolve($encounter); }
             if ($encounter === null) {
                 throw new DomainException('No active combat encounter was found.');
             }
             $encounterId = self::integer($encounter, 'id');
             $synchronized = $encounter;
             if (($encounter['status'] ?? null) === 'active') {
-                $enemy = $this->definitions->enemy((string) ($encounter['enemy_key'] ?? ''));
+                $enemy = CombatEnemyResolver::resolve($encounter);
                 if ($enemy === null) {
                     throw new RuntimeException('Stored combat enemy is unavailable.');
                 }
@@ -732,11 +738,13 @@ final class CombatService
                 $characterId,
             );
             $encounter = $decision['active_encounter'];
+            if ($encounter !== null) { CombatEnemyResolver::resolve($encounter); }
             if ($encounter === null) {
                 $closedVictory = $this->repository->lockLatestClosedVictoryEncounter($characterId);
                 if ($closedVictory === null) {
                     throw new DomainException('No victory loot encounter was found.');
                 }
+                CombatEnemyResolver::resolve($closedVictory);
                 $guard->commit();
 
                 return ['closed' => true];

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/CombatEnemyResolver.php';
 
 require_once __DIR__ . '/CombatDefinitionRegistry.php';
 require_once __DIR__ . '/CharacterProgression.php';
@@ -52,7 +53,7 @@ final class CombatStateProjector
     public function project(array $character, array $encounter): array
     {
         $encounterId = self::integer($encounter, 'id');
-        $enemy = $this->definitions->enemy((string) ($encounter['enemy_key'] ?? ''));
+        $enemy = CombatEnemyResolver::resolve($encounter);
         if ($enemy === null) {
             throw new RuntimeException('Stored combat enemy is unavailable.');
         }

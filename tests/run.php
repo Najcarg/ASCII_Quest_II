@@ -61,6 +61,7 @@ $tests = array_merge(
     require __DIR__ . '/PassiveRepositoryTest.php',
     require __DIR__ . '/PassiveCombatTest.php',
     require __DIR__ . '/PassiveEndpointTest.php',
+    require __DIR__ . '/EnemySnapshotTest.php',
 );
 
 $passed = 0;

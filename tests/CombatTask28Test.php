@@ -215,6 +215,7 @@ return [
         [$pdo, $clock, $reader, $provider] = task25Fixture([task26Ring()], []);
         $config = task6CombatConfig();
         $config['prototype_balance']['enemies']['cave_brute']['server_only']['resistances'] = array_fill_keys(['fire', 'lightning', 'cold', 'poison'], 100);
+        $pdo->encounters[91]['enemy_snapshot'] = CombatEnemyResolver::create($config['prototype_balance']['enemies']['cave_brute'], $config['prototype_encounters']['deep_cave_01_cave_brute']);
         $definitions = new CombatDefinitionRegistry($config);
         $wand = task25Mace(); $wand['snapshot_damage_type'] = 'fire';
         $reader->items[] = $wand;

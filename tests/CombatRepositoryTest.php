@@ -817,8 +817,10 @@ function combatRepositoryFixture(): array
 
 function combatEncounterFixture(array $overrides = []): array
 {
+    $config = require __DIR__ . '/../ascii-quest/config/combat.php';
     return array_replace([
         'enemy_key' => 'cave_brute',
+        'enemy_snapshot' => CombatEnemyResolver::create($config['prototype_balance']['enemies']['cave_brute'], $config['prototype_encounters']['deep_cave_01_cave_brute']),
         'status' => 'active',
         'active_slot' => 1,
         'enemy_max_hp' => 160,
